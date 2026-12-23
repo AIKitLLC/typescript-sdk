@@ -1754,7 +1754,16 @@ export abstract class Protocol<ContextT extends BaseContext> {
                     resumptionToken,
                     onresumptiontoken,
                     headers,
-                    requestSignal: requestAbort?.signal
+                    requestSignal: requestAbort?.signal,
+                    onRequestStreamEnd: () => {
+                        if (responseReceived || options?.signal?.aborted) {
+                            return;
+                        }
+                        this._progressHandlers.delete(messageId);
+                        const error = new SdkError(SdkErrorCode.ConnectionClosed, 'Stream closed before receiving a response');
+                        scope?.end(outcomeForError(error));
+                        reject(error);
+                    }
                 })
             ).catch(error => {
                 this._progressHandlers.delete(messageId);

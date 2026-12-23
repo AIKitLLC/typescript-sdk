@@ -1021,8 +1021,14 @@ export class StreamableHTTPClientTransport implements Transport {
                 this._startOrAuthSse({
                     resumptionToken,
                     replayMessageId: isJSONRPCRequest(message) ? message.id : undefined,
-                    requestSignal: options?.requestSignal
-                }).catch(error => this.onerror?.(error));
+                    requestSignal: options?.requestSignal,
+                    onRequestStreamEnd: options?.onRequestStreamEnd
+                }).catch(error => {
+                    this.onerror?.(error);
+                    if (this._abortController?.signal.aborted !== true && options?.requestSignal?.aborted !== true) {
+                        options?.onRequestStreamEnd?.();
+                    }
+                });
                 return;
             }
 
